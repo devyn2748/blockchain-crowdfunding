@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Reviewer{% endblock %}
+{% block content %}
+<section class="card hero-sm">
+  <p class="eyebrow">Independent reviewer · {{ names[auditor] }} · {{ auditor | short }}</p>
+  <h1>Review expense requests</h1>
+  <p class="muted">Open the receipt, confirm its hash matches the one on-chain, then approve with a digital signature. Approval signs the request id, amount, recipient and receipt hash, so the signature can't be reused for a different request.</p>
+</section>
+
+{% for r in requests %}
+<section class="card req">
+  <div class="req-head">
+    <h2>#{{ r.id }} · {{ r.description }}</h2>
+    <span class="badge {{ r.status | lower }}">{{ r.status }}</span>
+  </div>
+  <dl class="kv">
+    <dt>Amount</dt><dd>{{ '%.2f' | format(r.amount | eth) }} ETH to {{ names.get(r.recipient, r.recipient) }}</dd>
+    <dt>Submitted</dt><dd>{{ r.created | when }}</dd>
+    <dt>Receipt hash (on-chain)</dt><dd class="mono">{{ r.hash }}</dd>
+    <dt>Receipt file (off-chain)</dt>
+    <dd>
+      {% if r.has_file %}
+        <a href="{{ url_for('reviewer_receipt', rid=r.id) }}" target="_blank">Open receipt</a>
+        {% if r.file_matches %}<span class="check ok">✓ keccak256 of file matches on-chain hash</span>
+        {% else %}<span class="check bad">✗ file does not match on-chain hash</span>{% endif %}
+      {% else %}<span class="check bad">No receipt file found</span>{% endif %}
+    </dd>
+    <dt>Message to sign</dt><dd class="mono">{{ r.digest }}</dd>
+    {% if r.signature != '0x' %}<dt>Auditor signature</dt><dd class="mono wrap-any">{{ r.signature }}</dd>{% endif %}
+  </dl>
+  <div class="row">
+    {% if r.status == 'Pending' %}
+      <form method="post" action="{{ url_for('reviewer_approve', rid=r.id) }}"><button class="btn primary" {{ 'disabled' if not r.file_matches }}>Sign &amp; approve</button></form>
+      <form method="post" action="{{ url_for('reviewer_reject', rid=r.id) }}"><button class="btn">Reject</button></form>
+    {% elif r.status == 'Approved' %}
+      <form method="post" action="{{ url_for('reviewer_release', rid=r.id) }}"><button class="btn primary">Release {{ '%.2f' | format(r.amount | eth) }} ETH</button></form>
+    {% endif %}
+  </div>
+</section>
+{% else %}
+<section class="card"><p class="muted">No requests to review yet.</p></section>
+{% endfor %}
+
+<section class="card">
+  <h2>Stuck funds fallback</h2>
+  <p class="muted small">After the deadline the reviewer can open refunds so unspent donations go back to donors in proportion to what they gave.</p>
+  <div class="row">
+    {% if s.refunds_enabled %}
+      <span class="check ok">Refunds are open ({{ '%.2f' | format(s.refund_pool | eth) }} ETH pool)</span>
+    {% else %}
+      <form method="post" action="{{ url_for('reviewer_refunds') }}"><button class="btn">Open refunds to donors</button></form>
+      <span class="muted small">Deadline: {{ s.deadline | when }}</span>
+    {% endif %}
+    <form method="post" action="{{ url_for('demo_skip') }}"><button class="btn ghost" title="Anvil only">Demo: skip 8 days</button></form>
+  </div>
+</section>
+{% endblock %}

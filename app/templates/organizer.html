@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Organizer{% endblock %}
+{% block content %}
+<section class="card hero-sm">
+  <p class="eyebrow">Organizer · {{ names[organizer] }} · {{ organizer | short }}</p>
+  <h1>Request a reimbursement</h1>
+  <p class="muted">Pay for the item first, then upload the receipt or proof of payment. The file is hashed with keccak256 and only the hash goes on-chain. The reviewer checks the file against that hash before approving.</p>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>New request</h2>
+    <form method="post" action="{{ url_for('organizer_request') }}" enctype="multipart/form-data" class="stack">
+      <label>What was bought
+        <input name="description" placeholder="e.g. Whiteboard for the toddler room" required maxlength="140">
+      </label>
+      <label>Amount to reimburse (ETH)
+        <input name="amount" type="number" step="0.01" min="0" placeholder="1.00" required>
+      </label>
+      <label>Receipt / proof of payment
+        <input name="receipt" type="file" required>
+      </label>
+      <button class="btn primary" {{ 'disabled' if s.refunds_enabled }}>Hash receipt &amp; submit request</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Campaign funds</h2>
+    <dl class="kv">
+      <dt>Available</dt><dd>{{ '%.2f' | format(s.balance | eth) }} ETH</dd>
+      <dt>Reimbursed so far</dt><dd>{{ '%.2f' | format(s.released | eth) }} ETH</dd>
+      <dt>Raised</dt><dd>{{ '%.2f' | format(s.raised | eth) }} ETH of {{ '%.0f' | format(s.goal | eth) }}</dd>
+    </dl>
+    <p class="muted small">Only the organizer's account can request funds, and the contract refuses requests larger than what is left.</p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>My requests</h2>
+  <table>
+    <thead><tr><th>#</th><th>Description</th><th>Amount</th><th>Receipt hash (on-chain)</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for r in requests %}
+      <tr><td>{{ r.id }}</td><td>{{ r.description }}</td><td>{{ '%.2f' | format(r.amount | eth) }} ETH</td>
+        <td class="mono">{{ r.hash | short(18) }}</td><td><span class="badge {{ r.status | lower }}">{{ r.status }}</span></td></tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No requests yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

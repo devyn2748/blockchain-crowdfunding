@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Ledger{% endblock %}
+{% block content %}
+<section class="card hero-sm">
+  <p class="eyebrow">Public ledger</p>
+  <h1>Verify everything yourself</h1>
+  <p class="muted">Each campaign action is written to an audit log inside the contract. Every entry stores the hash of the entry before it, so changing any old entry breaks every hash after it. The contract's <span class="mono">verifyAuditLog()</span> recomputes the whole chain.</p>
+  <p>{% if chain_ok %}<span class="check ok big-check">✓ verifyAuditLog() = true · {{ entries | length }} entries · head {{ s.head | short(14) }}</span>
+     {% else %}<span class="check bad big-check">✗ audit log failed verification</span>{% endif %}</p>
+</section>
+
+<section class="card">
+  <h2>Contract audit log (hash chain)</h2>
+  <table>
+    <thead><tr><th>#</th><th>Action</th><th>By</th><th>Amount</th><th>Time</th><th>Previous hash</th><th>Hash</th><th></th></tr></thead>
+    <tbody>
+      {% for e in entries %}
+      <tr><td>{{ e.i }}</td><td>{{ e.action }}{% if e.action in ['Payout requested','Approved (signed)','Rejected','Funds released'] %} #{{ e.ref }}{% endif %}</td>
+        <td>{{ e.actor }}</td><td>{{ '%.2f' | format(e.amount | eth) }} ETH</td><td class="small">{{ e.ts | when }}</td>
+        <td class="mono">{{ e.prev | short }}</td><td class="mono">{{ e.hash | short }}</td>
+        <td>{% if e.ok %}<span class="check ok">✓</span>{% else %}<span class="check bad">✗</span>{% endif %}</td></tr>
+      {% else %}
+      <tr><td colspan="8" class="muted">No activity yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Latest blocks on the chain</h2>
+  <p class="muted small">Each block's parent hash is the hash of the block before it. That link is what makes the history tamper-evident.</p>
+  <div class="blocks">
+    {% for b in blocks %}
+    <div class="block">
+      <div class="block-n">Block #{{ b.number }}</div>
+      <div class="mono small">hash {{ b.hash | short(12) }}</div>
+      <div class="mono small muted">parent {{ b.parent | short(12) }}</div>
+      <div class="small">{{ b.txs }} tx · {{ b.ts | when }}</div>
+      {% if b.links is defined %}<div class="small">{% if b.links %}<span class="check ok">↓ links to #{{ b.number - 1 }}</span>{% else %}<span class="check bad">broken link</span>{% endif %}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

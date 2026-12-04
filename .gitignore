@@ -18,3 +18,10 @@ docs/
 .env
 .env.*
 !.env.example
+
+# Python
+.venv/
+__pycache__/
+
+# Receipts are kept off-chain (reviewer only), never committed
+app/receipts/

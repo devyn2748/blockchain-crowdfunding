@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Campaign{% endblock %}
+{% block content %}
+<section class="hero card">
+  <div>
+    <p class="eyebrow">Campaign</p>
+    <h1>{{ s.title }}</h1>
+    <p class="muted">Every donation, approved expense and payout is recorded on the blockchain. Money only leaves the campaign after an independent reviewer checks the receipt.</p>
+  </div>
+  <div class="progress-block">
+    <div class="big">{{ '%.2f' | format(s.raised | eth) }} <span>/ {{ '%.0f' | format(s.goal | eth) }} ETH raised</span></div>
+    <div class="bar"><i style="width: {{ s.percent }}%"></i></div>
+    <div class="muted small">{{ s.percent }}% of goal · {{ s.donor_count }} donor{{ '' if s.donor_count == 1 else 's' }} ·
+      {% if s.now < s.deadline %}ends {{ s.deadline | when }}{% else %}<b>ended</b>{% endif %}</div>
+  </div>
+</section>
+
+<section class="stats">
+  <div class="card stat"><span class="label">Raised</span><b>{{ '%.2f' | format(s.raised | eth) }} ETH</b></div>
+  <div class="card stat"><span class="label">Spent (approved &amp; paid)</span><b>{{ '%.2f' | format(s.released | eth) }} ETH</b></div>
+  <div class="card stat"><span class="label">Remaining in contract</span><b>{{ '%.2f' | format(s.balance | eth) }} ETH</b></div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Donate</h2>
+    <form method="get" action="{{ url_for('campaign') }}" class="row">
+      <label>Acting as
+        <select name="as" onchange="this.form.submit()">
+          {% for d in donors %}<option value="{{ d }}" {{ 'selected' if d == donor }}>{{ names[d] }} · {{ d | short }}</option>{% endfor %}
+        </select>
+      </label>
+    </form>
+    <p class="muted small">Wallet balance {{ '%.2f' | format(donor_balance | eth) }} ETH · you have given {{ '%.2f' | format(my_donation | eth) }} ETH</p>
+    {% if not s.refunds_enabled %}
+    <form method="post" action="{{ url_for('donate') }}" class="row">
+      <input type="hidden" name="donor" value="{{ donor }}">
+      <input name="amount" type="number" step="0.01" min="0" placeholder="Amount in ETH" required>
+      <button class="btn primary">Donate</button>
+    </form>
+    {% else %}
+    <div class="notice">Refunds are open. Unspent funds ({{ '%.2f' | format(s.refund_pool | eth) }} ETH when refunds opened) are returned in proportion to what each donor gave.</div>
+    <form method="post" action="{{ url_for('refund') }}" class="row">
+      <input type="hidden" name="donor" value="{{ donor }}">
+      <button class="btn primary" {{ 'disabled' if my_donation == 0 }}>Claim my refund</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Where the money went</h2>
+    {% if spent %}
+    <ul class="spent">
+      {% for r in spent %}
+      <li><span>{{ r.description }}</span><b>{{ '%.2f' | format(r.amount | eth) }} ETH</b></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Nothing has been paid out yet.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>All expense requests</h2>
+  <p class="muted small">Donors see the amount, description and status. Full receipts are kept off-chain for the reviewer only; the hash proves the receipt was never swapped.</p>
+  <table>
+    <thead><tr><th>#</th><th>Description</th><th>Amount</th><th>Receipt hash</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for r in requests %}
+      <tr><td>{{ r.id }}</td><td>{{ r.description }}</td><td>{{ '%.2f' | format(r.amount | eth) }} ETH</td>
+        <td class="mono">{{ r.hash | short }}</td><td><span class="badge {{ r.status | lower }}">{{ r.status }}</span></td></tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No requests yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
